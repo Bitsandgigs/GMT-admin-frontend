@@ -25,7 +25,7 @@ const Category: React.FC = () => {
       </div>
 
       {/* Empty state box */}
-      <div className="flex flex-col items-center justify-center border border-red-300 rounded-md bg-white py-20">
+      <div className="flex flex-col items-center justify-center rounded-md bg-white py-20">
         <img
           src={emptyIllustration}
           alt="Empty Categories"

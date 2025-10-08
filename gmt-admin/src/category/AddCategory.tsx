@@ -8,8 +8,11 @@ interface UploadedFile {
 
 const AddCategory: React.FC = () => {
   const [categoryName, setCategoryName] = useState<string>("");
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [categoryOrder, setCategoryOrder] = useState<string>("");
   const [categoryImage, setCategoryImage] = useState<UploadedFile | null>(null);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [bannerImage, setBannerImage] = useState<UploadedFile | null>(null);
   const [pdfFile, setPdfFile] = useState<UploadedFile | null>(null);
   const [reminderCard, setReminderCard] = useState<UploadedFile | null>(null);

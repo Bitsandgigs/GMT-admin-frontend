@@ -22,7 +22,7 @@ const navigate = useNavigate();
     <div className="w-64 bg-white border-r h-screen flex flex-col justify-between fixed left-0 top-0">
       <div>
         <div className="p-6 border-b">
-          <h1 className="text-xl font-semibold text-gray-800">Admin Panel</h1>
+          <h1 className="text-xl font-semibold text-gray-800"><span className="text-indigo-600">GMT</span> Panel</h1>
         </div>
         <nav className="mt-6">
           {menuItems.map((item) => (
@@ -42,7 +42,7 @@ const navigate = useNavigate();
         </nav>
       </div>
 
-      <button
+      {/* <button
         className="flex items-center gap-3 px-6 py-3 text-red-600 hover:bg-red-50 transition"
         onClick={() => {
             logout();
@@ -51,7 +51,7 @@ const navigate = useNavigate();
       >
         <FiLogOut />
         Logout
-      </button>
+      </button> */}
     </div>
   );
 };

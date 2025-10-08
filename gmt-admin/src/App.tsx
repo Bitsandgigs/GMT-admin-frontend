@@ -10,6 +10,8 @@ import AdminLayout from "./layout/AdminLayout";
 import UserManagement from "./pages/UserManagement";
 import Category from "./pages/Category";
 import AddCategory from "./category/AddCategory";
+import AddUser from "./user/AddUser";
+import UpdateUser from "./user/UpdateUser";
 
 import PrivateRoute from "./components/PrivateRoute";
 
@@ -78,6 +80,30 @@ function App() {
                 </AdminLayout>
               </PrivateRoute>
             }
+
+          />
+
+          <Route
+            path="/admin/users/add"
+            element={
+              <PrivateRoute>
+                <AdminLayout>
+                  <AddUser />
+                </AdminLayout>
+              </PrivateRoute>
+            }
+
+          />
+          <Route
+            path="/admin/users/update/:userId"
+            element={
+              <PrivateRoute>
+                <AdminLayout>
+                  <UpdateUser />
+                </AdminLayout>
+              </PrivateRoute>
+            }
+
           />
 
           {/* Fallback */}
