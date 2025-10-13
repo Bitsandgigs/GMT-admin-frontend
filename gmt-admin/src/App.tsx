@@ -95,7 +95,7 @@ function App() {
 
           />
           <Route
-            path="/admin/users/update/:userId"
+            path="/admin/users/update/:id"
             element={
               <PrivateRoute>
                 <AdminLayout>

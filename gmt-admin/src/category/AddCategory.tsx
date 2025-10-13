@@ -1,25 +1,24 @@
-import React, { useState, type ChangeEvent } from "react";
+import React, { useState, useContext, type ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { AuthContext } from "../context/AuthContext";
 
 interface UploadedFile {
   name: string;
+  file: File;
   url: string;
 }
 
 const AddCategory: React.FC = () => {
   const [categoryName, setCategoryName] = useState<string>("");
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [categoryOrder, setCategoryOrder] = useState<string>("");
   const [categoryImage, setCategoryImage] = useState<UploadedFile | null>(null);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [bannerImage, setBannerImage] = useState<UploadedFile | null>(null);
   const [pdfFile, setPdfFile] = useState<UploadedFile | null>(null);
   const [reminderCard, setReminderCard] = useState<UploadedFile | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
 
   const navigate = useNavigate();
+  const { getAuthHeaders } = useContext(AuthContext);
 
-  // Generic file upload handler
+  // Handle file upload preview
   const handleFileUpload = (
     e: ChangeEvent<HTMLInputElement>,
     setFile: React.Dispatch<React.SetStateAction<UploadedFile | null>>
@@ -27,21 +26,78 @@ const AddCategory: React.FC = () => {
     const file = e.target.files?.[0];
     if (file) {
       const fileURL = URL.createObjectURL(file);
-      setFile({ name: file.name, url: fileURL });
+      setFile({ name: file.name, file, url: fileURL });
     }
   };
 
-  const handleSubmit = () => {
-    console.log({
-      categoryName,
-      categoryOrder,
-      categoryImage,
-      bannerImage,
-      pdfFile,
-      reminderCard,
-    });
-    // Redirect back to category list after saving
-    navigate("/admin/category");
+  // Handle submit to API
+  const handleSubmit = async () => {
+    if (!categoryName.trim()) {
+      alert("Please enter a category name.");
+      return;
+    }
+
+    if (!categoryImage) {
+      alert("Please upload a category image.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+    const formData = new FormData();
+
+    // ✅ Append name
+    formData.append("name", categoryName);
+
+    // ✅ Append category image file
+    if (categoryImage?.file) {
+      formData.append("image", categoryImage.file, categoryImage.name);
+    }
+
+    // ✅ Append optional PDF
+    if (pdfFile?.file) {
+      formData.append("add_pdf", pdfFile.file, pdfFile.name);
+    }
+
+    // ✅ Append optional reminder card
+    if (reminderCard?.file) {
+      formData.append("reminder_file", reminderCard.file, reminderCard.name);
+    }
+
+
+  // ✅ Get Authorization header only
+    const headers = getAuthHeaders();
+    // ⚠️ Remove "Content-Type" if present — this breaks FormData
+    if ("Content-Type" in headers) {
+      delete headers["Content-Type"];
+    }
+    
+
+    const response = await fetch(
+      "https://api.gmtherapeutics.com/category", {
+        method: "POST",
+        headers: headers,
+        body: formData,
+      }
+    );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to add category");
+      }
+
+      const result = await response.json();
+      console.log("✅ Category created successfully:", result);
+
+      alert("Category created successfully!");
+      navigate("/admin/category");
+    } catch (error) {
+      console.error("❌ Error:", error);
+      alert("Error creating category. Check console for details.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -51,13 +107,16 @@ const AddCategory: React.FC = () => {
         <h1 className="text-2xl font-semibold text-gray-900">Create Category</h1>
         <button
           onClick={handleSubmit}
-          className="bg-black text-white px-6 py-2 rounded-md hover:bg-gray-800 transition"
+          disabled={loading}
+          className={`${
+            loading ? "bg-gray-400" : "bg-black hover:bg-gray-800"
+          } text-white px-6 py-2 rounded-md transition`}
         >
-          Save Category
+          {loading ? "Saving..." : "Save Category"}
         </button>
       </div>
 
-      {/* Info Section */}
+      {/* Information Section */}
       <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
         <h2 className="text-lg font-semibold mb-4">Information</h2>
 
@@ -100,57 +159,9 @@ const AddCategory: React.FC = () => {
             {categoryName.length}/25
           </div>
         </div>
-
-        {/* Category Order */}
-        {/* <div>
-          <label className="block text-sm font-medium mb-2">Category Order</label>
-          <select
-            value={categoryOrder}
-            onChange={(e) => setCategoryOrder(e.target.value)}
-            className="w-full border border-gray-300 rounded-md px-3 py-2 outline-none focus:ring-2 focus:ring-gray-600"
-          >
-            <option value="">Select your Category order</option>
-            <option value="1">1 (Top)</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-          </select>
-        </div> */}
       </div>
 
-      {/* Banner Section */}
-      {/* <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
-        <h2 className="text-lg font-semibold mb-2">Banner</h2>
-        <p className="text-sm text-gray-500 mb-4">
-          Add a banner at the top of the product listing
-        </p>
-
-        <label className="flex flex-col items-center justify-center w-full border-2 border-dashed border-gray-300 rounded-md py-12 cursor-pointer hover:bg-gray-50">
-          {bannerImage ? (
-            <img
-              src={bannerImage.url}
-              alt="Banner"
-              className="max-h-48 object-cover rounded-md"
-            />
-          ) : (
-            <>
-              <button className="bg-blue-100 text-blue-700 px-4 py-2 rounded-md mb-2">
-                Add image
-              </button>
-              <p className="text-xs text-gray-500">
-                Recommended size (1296px × 236px)
-              </p>
-            </>
-          )}
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => handleFileUpload(e, setBannerImage)}
-          />
-        </label>
-      </div> */}
-
-      {/* PDF and Reminder Card */}
+      {/* Documents Section */}
       <div className="bg-white rounded-lg shadow-sm p-6">
         <h2 className="text-lg font-semibold mb-4">Documents</h2>
 

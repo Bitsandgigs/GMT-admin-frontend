@@ -98,7 +98,8 @@ const Topbar = () => {
                                 🔐 Change Password
                             </DropdownMenuItem>
                             <DropdownMenuItem
-                                onClick={() => alert("Logout clicked")} onClick={() => {
+                                onClick={() => {
+                                    alert("Logging out...");
                                     logout();
                                     navigate("/login");
                                 }}

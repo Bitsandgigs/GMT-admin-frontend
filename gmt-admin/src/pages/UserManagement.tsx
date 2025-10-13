@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import { FiSearch, FiEye, FiEyeOff } from "react-icons/fi";
 import { IoMdArrowDropdown } from "react-icons/io";
 import { BsThreeDotsVertical } from "react-icons/bs";
@@ -12,18 +12,17 @@ import {
   TableRow,
   TableCell,
 } from "@/components/ui/table";
-
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
+import { AuthContext } from "../context/AuthContext";
 
-// 👁️ PasswordCell component (isolated from table state)
+// 👁️ Password toggle cell
 const PasswordCell: React.FC<{ password: string }> = ({ password }) => {
   const [visible, setVisible] = useState(false);
-
   return (
     <div className="flex items-center gap-2">
       <span className="font-mono min-w-[100px] inline-block text-gray-700">
@@ -42,32 +41,71 @@ const PasswordCell: React.FC<{ password: string }> = ({ password }) => {
 
 const UserManagement: React.FC = () => {
   const navigate = useNavigate();
+  const { getAuthHeaders } = useContext(AuthContext);
 
+  const [users, setUsers] = useState<unknown[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // 🧠 Fetch users from API
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch("https://api.gmtherapeutics.com/users", {
+          method: "GET",
+          headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) throw new Error("Failed to fetch users");
+
+        const result = await response.json();
+        setUsers(result);
+      } catch (err: unknown) {
+        console.error("Error fetching users:", err);
+        setError("Failed to load users. Please try again later.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUsers();
+  }, [getAuthHeaders]);
+
+  // 🔧 Edit user
   const handleEditUser = (userId: string) => {
     navigate(`/admin/users/update/${userId}`);
   };
 
-  const handleDeleteUser = (userId: string) => {
+  // 🗑️ Delete user
+  const handleDeleteUser = async (userId: string) => {
     const confirmed = window.confirm("Are you sure you want to delete this user?");
-    if (confirmed) {
-      console.log("Deleted user with ID:", userId);
-      // TODO: API call to delete user
+    if (!confirmed) return;
+
+    try {
+      const response = await fetch(`https://api.gmtherapeutics.com/users/${userId}`, {
+        method: "DELETE",
+        headers: getAuthHeaders(),
+      });
+
+      if (!response.ok) throw new Error("Delete failed");
+
+      alert("User deleted successfully");
+      setUsers(users.filter((u) => u.id !== userId));
+    } catch (error) {
+      console.error(error);
+      alert("Error deleting user");
     }
   };
 
+  // ➕ Add user
   const handleAddUser = () => {
     navigate("/admin/users/add");
   };
 
-  // Example static user list (replace with API data)
-  const users = [
-    { id: 1, name: "John Doe", email: "john@example.com", password: "john123", status: "Active" },
-    { id: 2, name: "Jane Smith", email: "jane@example.com", password: "jane456", status: "Inactive" },
-  ];
-
   return (
     <div>
-      {/* Header Section */}
+      {/* Header */}
       <div className="flex justify-between items-center px-3 py-6">
         <h2 className="text-2xl font-semibold">User Management</h2>
 
@@ -92,60 +130,66 @@ const UserManagement: React.FC = () => {
       </div>
 
       {/* Table Section */}
-      <div className="bg-white shadow">
-        <Table>
-          <TableHeader className="bg-[#FAFAFA] shadow-sm font-bold text-[#1C1C1E]">
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Password</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-
-          <TableBody>
-            {users.map((user) => (
-              <TableRow key={user.id}>
-                <TableCell>{user.name}</TableCell>
-                <TableCell>{user.email}</TableCell>
-                <TableCell>
-                  <PasswordCell password={user.password} />
-                </TableCell>
-                <TableCell>{user.status}</TableCell>
-                <TableCell>
-                  {/* Dropdown Menu for Actions */}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="border border-[#F0F0F0] cursor-pointer"
-                      >
-                        <BsThreeDotsVertical />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
-                      <DropdownMenuItem
-                        onClick={() => handleEditUser("1")}
-                        className="cursor-pointer"
-                      >
-                        ✏️ Edit User
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => handleDeleteUser("1")}
-                        className="cursor-pointer text-red-600"
-                      >
-                        🗑️ Delete User
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-
-                </TableCell>
+      <div className="bg-white shadow rounded-md overflow-hidden">
+        {loading ? (
+          <div className="p-8 text-center text-gray-500">Loading users...</div>
+        ) : error ? (
+          <div className="p-8 text-center text-red-500">{error}</div>
+        ) : users.length === 0 ? (
+          <div className="p-8 text-center text-gray-400">No users found.</div>
+        ) : (
+          <Table>
+            <TableHeader className="bg-[#FAFAFA] font-bold text-[#1C1C1E]">
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Password</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+
+            <TableBody>
+              {users.map((user) => (
+                <TableRow key={user.id}>
+                  <TableCell>{user.username || user.name}</TableCell>
+                  <TableCell>{user.email}</TableCell>
+                  <TableCell>
+                    <PasswordCell password={user.password || "N/A"} />
+                  </TableCell>
+                  <TableCell>{user.status || "Active"}</TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="border border-[#F0F0F0] cursor-pointer"
+                        >
+                          <BsThreeDotsVertical />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-40">
+                        <DropdownMenuItem
+                          onClick={() => handleEditUser(user.id)}
+                          className="cursor-pointer"
+                        >
+                          ✏️ Edit User
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleDeleteUser(user.id)}
+                          className="cursor-pointer text-red-600"
+                        >
+                          🗑️ Delete User
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </div>
     </div>
   );
