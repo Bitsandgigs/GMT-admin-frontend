@@ -1,16 +1,20 @@
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { AuthContext } from "@/context/AuthContext"; // adjust path if needed
 
 const AddUser: React.FC = () => {
   const navigate = useNavigate();
+  const { getAuthHeaders } = useContext(AuthContext);
 
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
-    status: "active",
+    status: "Active",
   });
+
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -18,11 +22,41 @@ const AddUser: React.FC = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("New User Data:", formData);
-    // TODO: API call here to save user
-    navigate("/admin/users");
+    setLoading(true);
+
+    try {
+      const response = await fetch("https://api.gmtherapeutics.com/register", {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          email: formData.email,
+          name: formData.name,
+          password: formData.password,
+          status: formData.status,
+        }),
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        console.error("Error Response:", errText);
+        alert("❌ Failed to add user. Please check your input or try again.");
+        setLoading(false);
+        return;
+      }
+
+      const data = await response.json();
+      console.log("✅ User Created:", data);
+
+      alert("✅ User added successfully!");
+      navigate("/admin/users");
+    } catch (error) {
+      console.error("Error adding user:", error);
+      alert("❌ Something went wrong while adding the user.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -30,7 +64,6 @@ const AddUser: React.FC = () => {
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-2xl font-semibold text-gray-900">Add New User</h1>
-
         <Button
           variant="outline"
           onClick={() => navigate("/admin/users")}
@@ -105,16 +138,20 @@ const AddUser: React.FC = () => {
               onChange={handleChange}
               className="w-full border border-gray-300 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
             </select>
           </div>
         </div>
 
         {/* Submit Button */}
         <div className="mt-8 flex justify-end">
-          <Button type="submit" className="px-6">
-            Save User
+          <Button
+            type="submit"
+            disabled={loading}
+            className="px-6 bg-indigo-600 text-white hover:bg-indigo-700"
+          >
+            {loading ? "Saving..." : "Save User"}
           </Button>
         </div>
       </form>

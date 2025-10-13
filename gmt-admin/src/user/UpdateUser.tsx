@@ -63,7 +63,7 @@ const UpdateUser: React.FC = () => {
 
     try {
       const response = await fetch(`https://api.gmtherapeutics.com/users/${id}`, {
-        method: "PUT",
+        method: "PATCH",
         headers: getAuthHeaders(),
         body: JSON.stringify({
           name: formData.name,
