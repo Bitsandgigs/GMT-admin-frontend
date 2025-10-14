@@ -12,6 +12,7 @@ import Category from "./pages/Category";
 import AddCategory from "./category/AddCategory";
 import AddUser from "./user/AddUser";
 import UpdateUser from "./user/UpdateUser";
+import EditCategory from "./category/EditCategory";
 
 import PrivateRoute from "./components/PrivateRoute";
 
@@ -66,6 +67,17 @@ function App() {
               <PrivateRoute>
                 <AdminLayout>
                   <Category />
+                </AdminLayout>
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/admin/category/edit/:id"
+            element={
+              <PrivateRoute>
+                <AdminLayout>
+                  <EditCategory />
                 </AdminLayout>
               </PrivateRoute>
             }

@@ -4,6 +4,7 @@ import emptyIllustration from "../assets/images/categoryImage.webp";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { AuthContext } from "../context/AuthContext";
+import { FiEdit2, FiTrash2 } from "react-icons/fi";
 
 interface CategoryItem {
   id: number;
@@ -20,45 +21,67 @@ const Category: React.FC = () => {
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<number | null>(null);
 
-  // ✅ Fetch categories
+  // ✅ Fetch all categories
+  const fetchCategories = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const headers = getAuthHeaders();
+      const response = await fetch(
+        "https://api.gmtherapeutics.com/category?page=1&limit=10",
+        { method: "GET", headers }
+      );
+
+      if (!response.ok) throw new Error("Failed to fetch categories");
+
+      const result = await response.json();
+      setCategories(result.data || []);
+    } catch (err) {
+      console.error("❌ Fetch error:", err);
+      setError("Failed to load categories.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchCategories = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const headers = getAuthHeaders();
-
-        const response = await fetch("https://api.gmtherapeutics.com/category?page=1&limit=10", {
-          method: "GET",
-          headers,
-        });
-
-        if (!response.ok) {
-          const errText = await response.text();
-          throw new Error(errText || "Failed to fetch categories");
-        }
-
-        const result = await response.json();
-        // ✅ Data is inside result.data (based on your provided structure)
-        setCategories(result.data || []);
-      } catch (err: any) {
-        console.error("❌ Error fetching categories:", err);
-        setError("Failed to load categories. Please try again.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchCategories();
-  }, [getAuthHeaders]);
+  }, []);
+
+  // ✅ Handle Delete
+  const handleDelete = async (id: number) => {
+    if (!window.confirm("Are you sure you want to delete this category?")) return;
+
+    setDeleting(id);
+    try {
+      const headers = getAuthHeaders();
+      const response = await fetch(`https://api.gmtherapeutics.com/category/${id}`, {
+        method: "DELETE",
+        headers,
+      });
+
+      if (!response.ok) throw new Error("Failed to delete category");
+
+      setCategories((prev) => prev.filter((cat) => cat.id !== id));
+      alert("Category deleted successfully ✅");
+    } catch (err) {
+      console.error("❌ Delete error:", err);
+      alert("Error deleting category. Try again later.");
+    } finally {
+      setDeleting(null);
+    }
+  };
+
+  // ✅ Handle Edit
+  const handleEdit = (id: number) => {
+    navigate(`/admin/category/edit/${id}`);
+  };
 
   const handleAddCategory = () => {
     navigate("/admin/category/add");
-  };
-
-  const handleViewCategory = (id: number) => {
-    navigate(`/admin/category/${id}`);
   };
 
   return (
@@ -67,26 +90,28 @@ const Category: React.FC = () => {
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-2xl font-semibold text-gray-900">Categories</h1>
 
-        <Button className="flex items-center gap-2" onClick={handleAddCategory}>
-          <span className="text-lg font-bold">+</span> Add new category
-        </Button>
+  
+          <Button className="flex items-center gap-2" onClick={handleAddCategory}>
+            <span className="text-lg font-bold">+</span> Add new category
+          </Button>
+
       </div>
 
-      {/* Loading state */}
+      {/* Loading */}
       {loading && (
         <div className="flex justify-center items-center py-20">
           <p className="text-gray-500 text-lg">Loading categories...</p>
         </div>
       )}
 
-      {/* Error state */}
+      {/* Error */}
       {error && !loading && (
         <div className="text-center py-20">
           <p className="text-red-500 font-medium">{error}</p>
         </div>
       )}
 
-      {/* Empty state */}
+      {/* Empty */}
       {!loading && !error && categories.length === 0 && (
         <div className="flex flex-col items-center justify-center rounded-md bg-white py-20">
           <img
@@ -110,8 +135,7 @@ const Category: React.FC = () => {
           {categories.map((category) => (
             <Card
               key={category.id}
-              className="hover:shadow-lg transition-shadow duration-200 cursor-pointer"
-              // onClick={() => handleViewCategory(category.id)}
+              className="hover:shadow-lg transition-shadow duration-200 relative"
             >
               <CardContent className="p-4 flex flex-col items-center">
                 <img
@@ -123,7 +147,7 @@ const Category: React.FC = () => {
                   {category.name}
                 </h3>
 
-                {/* ✅ Display PDF and Reminder Files */}
+                {/* Links */}
                 <div className="flex flex-col items-center gap-1 mt-3">
                   {category.add_pdf && (
                     <a
@@ -147,16 +171,31 @@ const Category: React.FC = () => {
                   )}
                 </div>
 
-                {/* <Button
-                  variant="outline"
-                  className="mt-4 text-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleViewCategory(category.id);
-                  }}
-                >
-                  View Details
-                </Button> */}
+                {/* Admin Controls */}
+               
+                  <div className="flex gap-3 mt-5">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleEdit(category.id)}
+                      className="flex items-center gap-1"
+                    >
+                      <FiEdit2 className="text-blue-500" />
+                      Edit
+                    </Button>
+
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      disabled={deleting === category.id}
+                      onClick={() => handleDelete(category.id)}
+                      className="flex items-center gap-1"
+                    >
+                      <FiTrash2 />
+                      {deleting === category.id ? "Deleting..." : "Delete"}
+                    </Button>
+                  </div>
+             
               </CardContent>
             </Card>
           ))}
